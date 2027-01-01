@@ -148,7 +148,12 @@ function Artwork() {
     </div>
   )
 }
-function Landing({ go, demo, busy }) {
+function Landing({ go, demo, busy, health }) {
+  const stages = [
+    health?.status === 'ok' ? 'API online' : 'Connecting…',
+    health?.modelLoaded ? 'Model online' : health ? 'Rules active' : 'Checking…',
+    'SHA-256',
+  ]
   return (
     <div className="landing">
       <header className="row wide">
@@ -233,7 +238,7 @@ function Landing({ go, demo, busy }) {
               <article key={title}>
                 <div className="row spread">
                   <Icon />
-                  <span className="mono">0{i + 1}</span>
+                  <span className="mono">{stages[i]} · 0{i + 1}</span>
                 </div>
                 <h2>{title}</h2>
                 <p>{copy}</p>
@@ -331,6 +336,7 @@ function App() {
   if (view === 'home')
     return (
       <Landing
+        health={health}
         go={() => setView('login')}
         busy={busy}
         demo={() => (health?.demo === false ? setView('login') : demo('user'))}
