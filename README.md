@@ -16,6 +16,10 @@ Choose **Try Live Demo** or sign in with `user@ledgerguard.demo` or `admin@ledge
 
 ## Screenshots
 
+![Review desk showing total balances, transfer activity and the latest held payment](docs/previews/dashboard.png)
+
+[Landing page](docs/previews/landing.png) · [Customer view at 360 pixels](docs/previews/mobile.png)
+
 The [CI browser job](https://github.com/student-shadman/ledgerguard/actions/workflows/ci.yml) captures the landing page, mobile view, review example and dashboard using a fresh H2 database.
 
 ## How a transfer works
