@@ -1,0 +1,52 @@
+# For a fresh installation. Existing services were created directly.
+services:
+  - type: web
+    name: ledgerguard-risk
+    rootDir: fraud-service-python
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install --only-binary=:all: -r requirements.txt && python train_model.py
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: OPENBLAS_NUM_THREADS
+        value: "1"
+      - key: OMP_NUM_THREADS
+        value: "1"
+  - type: web
+    name: ledgerguard-api
+    rootDir: backend-java
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: DEMO_MODE
+        value: "false"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: FRAUD_URL
+        sync: false
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+  - type: web
+    name: ledgerguard-ui
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci --no-fund --no-audit && npm run build
+    staticPublishPath: ./dist
+    envVars:
+      - key: VITE_API_URL
+        sync: false
+      - key: SITE_URL
+        sync: false

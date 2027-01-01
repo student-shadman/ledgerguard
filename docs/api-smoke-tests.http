@@ -1,0 +1,74 @@
+# VS Code REST Client. Execute in order on a fresh demo instance.
+@root = http://localhost:8080/api/v1
+@key = {{$guid}}
+
+###Readiness
+GET {{root}}/health
+
+###
+# @name customer
+POST {{root}}/auth/login
+Content-Type: application/json
+
+{"email":"user@ledgerguard.demo","password":"Sandbox-2027"}
+
+###
+@auth = Bearer {{customer.response.body.$.token}}
+# @name accounts
+GET {{root}}/accounts
+Authorization: {{auth}}
+
+###
+@from = {{accounts.response.body.$[0].id}}
+@to = {{accounts.response.body.$[1].id}}
+# @name normal
+POST {{root}}/transfers
+Authorization: {{auth}}
+Content-Type: application/json
+Idempotency-Key: {{key}}
+
+{"from":"{{from}}","to":"{{to}}","amountPaise":125000,"description":"Lunch split","channel":"UPI","device":"home","city":"Mumbai","night":false}
+
+###Replay. Expect X-Idempotent-Replay true
+POST {{root}}/transfers
+Authorization: {{auth}}
+Content-Type: application/json
+Idempotency-Key: {{normal.response.body.$.key}}
+
+{"from":"{{from}}","to":"{{to}}","amountPaise":125000,"description":"Lunch split","channel":"UPI","device":"home","city":"Mumbai","night":false}
+
+###
+# @name hold
+POST {{root}}/transfers
+Authorization: {{auth}}
+Content-Type: application/json
+Idempotency-Key: {{$guid}}
+
+{"from":"{{from}}","to":"{{to}}","amountPaise":3000000,"description":"Equipment deposit","channel":"UPI","device":"sim-new","city":"Mumbai","night":false}
+
+###
+# @name admin
+POST {{root}}/auth/login
+Content-Type: application/json
+
+{"email":"admin@ledgerguard.demo","password":"Sandbox-2027"}
+
+###
+@reviewer = Bearer {{admin.response.body.$.token}}
+GET {{root}}/fraud/review-queue
+Authorization: {{reviewer}}
+
+###
+POST {{root}}/fraud/{{hold.response.body.$.id}}/decision
+Authorization: {{reviewer}}
+Content-Type: application/json
+
+{"decision":"APPROVE"}
+
+###
+GET {{root}}/accounts/{{from}}/ledger
+Authorization: {{auth}}
+
+###
+GET {{root}}/audit/verify
+Authorization: {{reviewer}}
