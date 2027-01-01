@@ -49,7 +49,7 @@ public class Application {
         byte[] secret=env.getProperty("JWT_SECRET","").getBytes(StandardCharsets.UTF_8);
         if(secret.length==0 && env.matchesProfiles("dev & !prod"))
             secret=new SecureRandom().generateSeed(32);
-        if(secret.length<32) throw new IllegalStateException("JWT_SECRET requires at least 32 random bytes");
+        if(secret.length<32 || env.getProperty("JWT_SECRET","").matches("\\s{32,}")) throw new IllegalStateException("JWT_SECRET requires at least 32 random bytes");
         key=new SecretKeySpec(secret,"HmacSHA256");
     }
 

@@ -96,5 +96,60 @@ class LedgerTest {
         assertThrows(Fault.class,()->ledger.decide(id,admin,"APPROVE"));
         assertEquals(before+2,count("ledger_entries"));
     }
-}
+    @Test void simultaneousRetriesPostOnlyOnce() throws Exception {
+        var pool=Executors.newFixedThreadPool(4);
+        long before=getAccount(a).balancePaise;
+        try {
+            var gate=new CountDownLatch(1);
+            var tasks=new ArrayList<Future<Result>>();
+            for(int i=0;i<4;i++) tasks.add(pool.submit(()->{
+                gate.await();
+                return ledger.transfer(owner,payment(a,b,101),"retry-race");
+            }));
+            gate.countDown();
+            var ids=new HashSet<UUID>();
+            int originals=0;
+            for(var task:tasks){
+                Result result=task.get(30,TimeUnit.SECONDS);
+                ids.add(result.receipt().id());
+                if(!result.replay()) originals++;
+            }
+            assertEquals(1,ids.size());
+            assertEquals(1,originals);
+            assertEquals(before-101,getAccount(a).balancePaise);
+            assertEquals(409,assertThrows(Fault.class,()->ledger.transfer(owner,payment(a,b,102),"retry-race")).code);
+        } finally {pool.shutdownNow();}
+    }
 
+    @Test void blockedAndRejectedPaymentsNeverMoveFunds(){
+        var admin=ledger.jdbc().queryForObject("select id from users where role='ADMIN'",UUID.class);
+        long before=getAccount(a).balancePaise,entries=count("ledger_entries");
+        var hold=new Payment(a,b,3000000,"Equipment","UPI","sim-review","Mumbai",false);
+        var original=ledger.transfer(owner,hold,"held-payment").receipt();
+        assertEquals("FLAGGED_REVIEW",original.status());
+        ledger.decide(original.id(),admin,"REJECT");
+        var replay=ledger.transfer(owner,hold,"held-payment");
+        assertTrue(replay.replay());
+        assertEquals(original,replay.receipt());
+        assertEquals("BLOCKED",send(new Payment(a,b,3000000,"Camera","UPI","sim-new","Kolkata",true)).receipt().status());
+        assertEquals(entries,count("ledger_entries"));
+        assertEquals(before,getAccount(a).balancePaise);
+        assertTrue(ledger.chain().verify().valid());
+    }
+
+    @Test void jwtAndCorsBoundaries() throws Exception {
+        mvc.perform(get("/api/v1/accounts").header("Authorization","Bearer invalid"))
+            .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.status").value(401));
+        mvc.perform(options("/api/v1/accounts").header("Origin","https://example.invalid")
+            .header("Access-Control-Request-Method","GET")).andExpect(status().isForbidden());
+        mvc.perform(options("/api/v1/transfers").header("Origin","http://localhost:5173")
+            .header("Access-Control-Request-Method","POST").header("Access-Control-Request-Headers","Idempotency-Key"))
+            .andExpect(status().isOk()).andExpect(header().string("Access-Control-Allow-Origin","http://localhost:5173"));
+    }
+
+    @Test void prodRejectsMissingSecret(){
+        var env=new org.springframework.mock.env.MockEnvironment();
+        env.setActiveProfiles("prod");
+        assertThrows(IllegalStateException.class,()->new Application(null,env,false,null,null));
+    }
+}
