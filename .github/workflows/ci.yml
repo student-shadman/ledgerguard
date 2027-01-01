@@ -46,6 +46,10 @@ jobs:
           (cd frontend && npm run preview -- --host 127.0.0.1) &
           npm install --prefix "$RUNNER_TEMP/lg" --no-audit --no-fund playwright-core@1.56.1
           cp docs/browser-smoke.mjs "$RUNNER_TEMP/lg/"
-          export CORS_ALLOWED_ORIGINS=http://localhost:4173
           curl --retry 40 --retry-delay 3 --retry-connrefused --fail http://localhost:8080/api/v1/health
           node "$RUNNER_TEMP/lg/browser-smoke.mjs"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ledgerguard-previews
+          path: "*.png"
+          retention-days: 3

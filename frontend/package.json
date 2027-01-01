@@ -1,6 +1,20 @@
 {
- "name":"ledgerguard","private":true,"type":"module",
- "scripts":{"dev":"vite","build":"vite build","preview":"vite preview"},
- "dependencies":{"react":"^19.2.1","react-dom":"^19.2.1","lucide-react":"^0.562.0","@fontsource-variable/inter":"^5.2.6","@fontsource-variable/jetbrains-mono":"^5.2.6"},
- "devDependencies":{"vite":"^7.3.0"}
+  "name": "ledgerguard",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "react": "^19.2.1",
+    "react-dom": "^19.2.1",
+    "lucide-react": "^0.562.0",
+    "@fontsource-variable/inter": "^5.2.6",
+    "@fontsource-variable/jetbrains-mono": "^5.2.6"
+  },
+  "devDependencies": {
+    "vite": "^7.3.0"
+  }
 }
